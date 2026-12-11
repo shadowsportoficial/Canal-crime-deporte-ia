@@ -18,7 +18,7 @@ def _llamar_modelo(modelo: str, prompt: str, api_key: str) -> str:
     )
     payload = {
         "contents": [{"parts": [{"text": prompt}]}],
-        "generationConfig": {"temperature": 0.8},
+        "generationConfig": {"temperature": 0.7},
     }
     resp = requests.post(url, json=payload, timeout=90)
     resp.raise_for_status()
@@ -72,8 +72,16 @@ def pedir_ia(prompt: str, api_key: str) -> str:
 def construir_prompt(reglas_nicho: str) -> str:
     return (
         f"{reglas_nicho}\n\n"
-        "Genera hoy 3 ideas de videos y desarrolla el guion completo de la mejor idea.\n"
-        "Sigue exactamente el formato y las reglas indicadas arriba."
+        "INSTRUCCIONES DE SALIDA OBLIGATORIAS:\n"
+        "1. Escribe TODO en español natural, directo y con tensión narrativa. Prohibido escribir en inglés.\n"
+        "2. NO incluyas razonamientos internos, borradores, notas de selección ni frases como 'Voy a elegir...' o 'Let's...'. Entrega únicamente el resultado final limpio.\n"
+        "3. Primero presenta una lista breve y numerada de 3 ideas nuevas (cada una con su enfoque de true crime deportivo, estafa, amaño o conspiración).\n"
+        "4. Después, desarrolla el GUION COMPLETO de la mejor idea usando exactamente estas etiquetas:\n"
+        "TÍTULO:\n"
+        "PLATAFORMA:\n"
+        "GANCHO:\n"
+        "GUION_VOZ:\n"
+        "SUGERENCIA_VISUAL:\n"
     )
 
 
