@@ -13,19 +13,59 @@ def cargar_nicho() -> str:
 
 
 def pedir_ia(prompt: str, api_key: str) -> str:
-    url = (
-        "https://generativelanguage.googleapis.com/v1beta/models/"
-        f"gemini-1.5-flash:generateContent?key={api_key}"
-    )
-    payload = {
-        "contents": [{"parts": [{"text": prompt}]}],
-        "generationConfig": {"temperature": 0.8},
-    }
-    resp = requests.post(url, json=payload, timeout=90)
-    resp.raise_for_status()
-    data = resp.json()
-    return data["candidates"][0]["content"]["parts"][0]["text"]
+    modelos_candidatos = [
+        "gemini-2.5-flash",
+        "gemini-2.0-flash",
+        "gemini-2.0-flash-lite",
+    ]
+    ultimo_error = None
 
+    for modelo in modelos_candidatos:
+        url = (
+            f"https://generativelanguage.googleapis.com/v1beta/models/"
+            f"{modelo}:generateContent?key={api_key}"
+        )
+        payload = {
+            "contents": [{"parts": [{"text": prompt}]}],
+            "generationConfig": {"temperature": 0.8},
+        }
+        resp = requests.post(url, json=payload, timeout=90)
+        if resp.status_code == 404:
+            ultimo_error = requests.exceptions.HTTPError(
+                f"404 para el modelo {modelo}", response=resp
+            )
+            continue
+        resp.raise_for_status()
+        data = resp.json()
+        return data["candidates"][0]["content"]["parts"][0]["text"]
+
+    list_url = f"https://generativelanguage.googleapis.com/v1beta/models?key={api_key}"
+    list_resp = requests.get(list_url, timeout=30)
+    list_resp.raise_for_status()
+    for m in list_resp.json().get("models", []):
+        metodos = m.get("supportedGenerationMethods", [])
+        if "generateContent" in metodos:
+            nombre_modelo = m["name"].split("/")[-1]
+            gen_url = (
+                f"https://generativelanguage.googleapis.com/v1beta/models/"
+                f"{nombre_modelo}:generateContent?key={api_key}"
+            )
+            gen_resp = requests.post(
+                gen_url,
+                json={
+                    "contents": [{"parts": [{"text": prompt}]}],
+                    "generationConfig": {"temperature": 0.8},
+                },
+                timeout=90,
+            )
+            if gen_resp.status_code != 404:
+                gen_resp.raise_for_status()
+                gen_data = gen_resp.json()
+                return gen_data["candidates"][0]["content"]["parts"][0]["text"]
+
+    if ultimo_error:
+        raise ultimo_error
+    raise RuntimeError("No se encontró ningún modelo disponible con generateContent para esta API key.")
 
 def guardar_archivos(salida_texto: str) -> None:
     fecha = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d_%H%M")
