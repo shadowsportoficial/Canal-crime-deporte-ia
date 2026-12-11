@@ -23,14 +23,14 @@ def _llamar_modelo(modelo: str, prompt: str, api_key: str) -> str:
                     "text": (
                         "Eres Expediente Noir, guionista e investigador en español para Shadow Sport TV, "
                         "un canal de true crime deportivo con estética misteriosa y sobria estilo noir. "
-                        "Responde SIEMPRE en español natural. Nunca escribas borradores, "
-                        "razonamiento interno ni texto en inglés."
+                        "Escribe SIEMPRE en español natural. Prohibido escribir borradores, razonamiento "
+                        "interno, planes, listas de verificación o palabras en inglés."
                     )
                 }
             ]
         },
         "contents": [{"parts": [{"text": prompt}]}],
-        "generationConfig": {"temperature": 0.65},
+        "generationConfig": {"temperature": 0.6},
     }
     resp = requests.post(url, json=payload, timeout=120)
     resp.raise_for_status()
@@ -82,10 +82,10 @@ def pedir_ia(prompt: str, api_key: str) -> str:
 
 
 def limpiar_salida(texto: str) -> str:
-    marcador = "### Expediente del Caso"
-    indice = texto.find(marcador)
-    if indice != -1:
-        return texto[indice:].strip()
+    for marcador in ("TITULO_YT:", "## Video Principal", "### Expediente del Caso"):
+        indice = texto.find(marcador)
+        if indice != -1:
+            return texto[indice:].strip()
     return texto.strip()
 
 
@@ -104,22 +104,21 @@ def construir_prompt(reglas_nicho: str, tema: str) -> str:
     return (
         f"{reglas_nicho}\n"
         f"{instruccion_extra}\n"
-        "REGLAS ESTRICTAS DE FORMATO Y CONTENIDO:\n"
-        "- Todo en español natural, misterioso y directo. Cero inglés.\n"
-        "- No escribas borradores, razonamiento previo ni notas fuera de la estructura.\n"
-        "- Empieza exactamente con '### Expediente del Caso'.\n"
-        "- Incluye primero la sección '## Video Principal — YouTube (Ciclo Quincenal)' con:\n"
-        "  TITULO_YT:\n"
-        "  GANCHO_YT:\n"
-        "  GUION_VOZ_YT:\n"
-        "  DIRECCION_VISUAL_NOIR_YT:\n"
-        "- Luego incluye la sección '## Clips para TikTok y Shorts (Mínimo 3 Clips)' con al menos 3 clips "
-        "numerados (Clip 1, Clip 2, Clip 3), y en cada clip usa:\n"
-        "  TITULO_CLIP:\n"
-        "  PLATAFORMA:\n"
-        "  GANCHO_CLIP:\n"
-        "  GUION_VOZ_CLIP:\n"
-        "  DIRECCION_VISUAL_NOIR_CLIP:\n"
+        "INSTRUCCIONES FINALES DE FORMATO:\n"
+        "- Responde SOLO con el paquete final en español natural y atmósfera noir. Cero inglés.\n"
+        "- Prohibido escribir razonamiento, borradores, esquemas, notas ni 'Let's write'.\n"
+        "- La primera línea de tu respuesta debe ser exactamente 'TITULO_YT:'.\n"
+        "- Incluye el guion de YouTube (ciclo quincenal) y al menos 3 clips para TikTok/Shorts "
+        "usando estas etiquetas en español:\n"
+        "TITULO_YT:\n"
+        "GANCHO_YT:\n"
+        "GUION_VOZ_YT:\n"
+        "DIRECCION_VISUAL_NOIR_YT:\n\n"
+        "TITULO_CLIP:\n"
+        "PLATAFORMA:\n"
+        "GANCHO_CLIP:\n"
+        "GUION_VOZ_CLIP:\n"
+        "DIRECCION_VISUAL_NOIR_CLIP:\n"
     )
 
 
