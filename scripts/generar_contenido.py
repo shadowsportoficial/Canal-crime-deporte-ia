@@ -1,6 +1,7 @@
 import datetime
 import os
 from pathlib import Path
+import time
 import requests
 
 
@@ -32,10 +33,33 @@ def _llamar_modelo(modelo: str, prompt: str, api_key: str) -> str:
         "contents": [{"parts": [{"text": prompt}]}],
         "generationConfig": {"temperature": 0.6},
     }
-    resp = requests.post(url, json=payload, timeout=120)
-    resp.raise_for_status()
-    data = resp.json()
-    return data["candidates"][0]["content"]["parts"][0]["text"]
+
+    codigos_reintentables = {429, 500, 502, 503, 504}
+    ultimo_error = None
+
+    for intento in range(3):
+        try:
+            resp = requests.post(url, json=payload, timeout=120)
+            resp.raise_for_status()
+            data = resp.json()
+            return data["candidates"][0]["content"]["parts"][0]["text"]
+        except requests.exceptions.HTTPError as err:
+            status = err.response.status_code if err.response is not None else None
+            ultimo_error = err
+            if status in codigos_reintentables and intento < 2:
+                time.sleep(3 * (intento + 1))
+                continue
+            raise
+        except requests.exceptions.RequestException as err:
+            ultimo_error = err
+            if intento < 2:
+                time.sleep(3 * (intento + 1))
+                continue
+            raise
+
+    if ultimo_error:
+        raise ultimo_error
+    raise RuntimeError(f"Error desconocido al llamar al modelo {modelo}.")
 
 
 def pedir_ia(prompt: str, api_key: str) -> str:
@@ -44,6 +68,7 @@ def pedir_ia(prompt: str, api_key: str) -> str:
         "gemini-2.0-flash",
         "gemini-2.0-flash-lite",
     ]
+    codigos_saltables = {400, 404, 429, 500, 502, 503, 504}
     ultimo_error = None
 
     for modelo in modelos_candidatos:
@@ -51,7 +76,7 @@ def pedir_ia(prompt: str, api_key: str) -> str:
             return _llamar_modelo(modelo, prompt, api_key)
         except requests.exceptions.HTTPError as err:
             status = err.response.status_code if err.response is not None else None
-            if status in (400, 404):
+            if status in codigos_saltables:
                 ultimo_error = err
                 continue
             raise
@@ -65,13 +90,16 @@ def pedir_ia(prompt: str, api_key: str) -> str:
         if "generateContent" not in metodos:
             continue
         nombre_modelo = m["name"].split("/")[-1]
-        if any(tag in nombre_modelo.lower() for tag in ("tts", "audio", "image", "embedding")):
+        baja = nombre_modelo.lower()
+        if not baja.startswith("gemini-"):
+            continue
+        if any(tag in baja for tag in ("tts", "audio", "image", "embedding", "live")):
             continue
         try:
             return _llamar_modelo(nombre_modelo, prompt, api_key)
         except requests.exceptions.HTTPError as err:
             status = err.response.status_code if err.response is not None else None
-            if status in (400, 404):
+            if status in codigos_saltables:
                 ultimo_error = err
                 continue
             raise
