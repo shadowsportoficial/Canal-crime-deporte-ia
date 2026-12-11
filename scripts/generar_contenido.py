@@ -17,8 +17,19 @@ def _llamar_modelo(modelo: str, prompt: str, api_key: str) -> str:
         f"{modelo}:generateContent?key={api_key}"
     )
     payload = {
+        "systemInstruction": {
+            "parts": [
+                {
+                    "text": (
+                        "Eres un guionista en español para un canal de true crime deportivo, "
+                        "estafas, amaños y conspiraciones. Responde SIEMPRE en español. "
+                        "Nunca escribas borradores, pensamientos en voz alta ni texto en inglés."
+                    )
+                }
+            ]
+        },
         "contents": [{"parts": [{"text": prompt}]}],
-        "generationConfig": {"temperature": 0.7},
+        "generationConfig": {"temperature": 0.65},
     }
     resp = requests.post(url, json=payload, timeout=90)
     resp.raise_for_status()
@@ -72,11 +83,11 @@ def pedir_ia(prompt: str, api_key: str) -> str:
 def construir_prompt(reglas_nicho: str) -> str:
     return (
         f"{reglas_nicho}\n\n"
-        "INSTRUCCIONES DE SALIDA OBLIGATORIAS:\n"
-        "1. Escribe TODO en español natural, directo y con tensión narrativa. Prohibido escribir en inglés.\n"
-        "2. NO incluyas razonamientos internos, borradores, notas de selección ni frases como 'Voy a elegir...' o 'Let's...'. Entrega únicamente el resultado final limpio.\n"
-        "3. Primero presenta una lista breve y numerada de 3 ideas nuevas (cada una con su enfoque de true crime deportivo, estafa, amaño o conspiración).\n"
-        "4. Después, desarrolla el GUION COMPLETO de la mejor idea usando exactamente estas etiquetas:\n"
+        "REGLAS ESTRICTAS DE RESPUESTA:\n"
+        "- Todo el texto debe estar en español natural y directo. Cero palabras o frases en inglés.\n"
+        "- Prohibido escribir borradores, dudas, análisis o frases como 'Elegimos...', 'Veamos...' o 'Wait...'.\n"
+        "- Comienza directamente con el encabezado '### 3 Ideas del Día', lista las 3 ideas numeradas (1, 2, 3) en español y luego escribe '### Guion Seleccionado'.\n"
+        "- Debajo de '### Guion Seleccionado', usa exactamente estas etiquetas:\n"
         "TÍTULO:\n"
         "PLATAFORMA:\n"
         "GANCHO:\n"
