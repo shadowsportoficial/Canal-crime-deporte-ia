@@ -1,0 +1,36 @@
+name: Agente de Ideas y Guiones
+
+on:
+  schedule:
+    - cron: "0 12 * * 1,3,5" # Lunes, miércoles y viernes a las 12:00 UTC
+  workflow_dispatch:
+
+jobs:
+  generar:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Instalar dependencias
+        run: pip install requests
+
+      - name: Ejecutar agente generador
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python scripts/generar_contenido.py
+
+      - name: Guardar cambios en el repositorio
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add ideas/ guiones/
+          git commit -m "Agente: nuevas ideas y guiones" || exit 0
+          git push
